@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>สั่งซื้อ — Egg E Egg Egg 🥚</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root{
+    --bg:#fff7ec; --card:#ffffff; --ink:#3a2b1a; --muted:#8a7a67;
+    --line:#f0e6d6; --brand:#f5a623; --brand-d:#e08c00; --ok:#2e9e5b; --danger:#d64545;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Sarabun",Tahoma,sans-serif;
+       background:var(--bg);color:var(--ink);padding-bottom:130px}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#ffd27a,#f5a623);
+         color:#4a3212;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  header h1{margin:0;font-size:19px;font-weight:800}
+  header p{margin:2px 0 0;font-size:12px;opacity:.85}
+  .wrap{padding:12px 14px}
+  .cat{font-size:13px;font-weight:800;color:var(--brand-d);margin:16px 4px 8px;
+       text-transform:uppercase;letter-spacing:.4px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+        margin-bottom:10px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+  .item .info{flex:1;min-width:0}
+  .item .nm{font-weight:700;font-size:15px}
+  .item .pr{color:var(--muted);font-size:13px;margin-top:2px}
+  .stepper{display:flex;align-items:center;gap:10px}
+  .stepper button{width:34px;height:34px;border-radius:50%;border:none;font-size:20px;font-weight:700;
+        background:#f4ede1;color:var(--brand-d);cursor:pointer;line-height:1}
+  .stepper button.add{background:var(--brand);color:#fff}
+  .stepper .q{min-width:20px;text-align:center;font-weight:800;font-size:16px}
+  .stepper button:active{transform:scale(.92)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+  .card h3{margin:0 0 10px;font-size:15px}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+  input,textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+        font-size:15px;font-family:inherit;background:#fffdf9}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand)}
+  .pill-row{display:flex;gap:8px;margin-top:4px}
+  .pill{flex:1;text-align:center;padding:11px;border:1.5px solid var(--line);border-radius:10px;
+        font-weight:700;font-size:14px;cursor:pointer;background:#fffdf9;color:var(--muted)}
+  .pill.on{border-color:var(--brand);background:#fff3dd;color:var(--brand-d)}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+       padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -3px 12px rgba(0,0,0,.06)}
+  .bar .sum{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .bar .sum b{font-size:20px;color:var(--brand-d)}
+  .go{width:100%;padding:15px;border:none;border-radius:12px;background:var(--brand);color:#fff;
+      font-size:17px;font-weight:800;cursor:pointer}
+  .go:disabled{background:#e6d9c4;color:#a99;cursor:not-allowed}
+  .center{text-align:center;padding:40px 20px;color:var(--muted)}
+  .done{text-align:center;padding:60px 24px}
+  .done .big{font-size:56px}
+  .done h2{margin:14px 0 6px}
+  .badge{display:inline-block;background:#fff3dd;color:var(--brand-d);border-radius:20px;
+         padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px}
+  .err{background:#fde8e8;color:var(--danger);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:8px;display:none}
+</style>
+</head>
+<body>
+
+<!-- ============================================================= -->
+<!--  ⚙️ ตั้งค่า 2 บรรทัดนี้ (ดูวิธีหาในคู่มือ ข้อ 5 และ ข้อ 3)      -->
+<!-- ============================================================= -->
+<script>
+  var LIFF_ID     = "PUT_YOUR_LIFF_ID_HERE";   // เช่น 2001234567-abcdEfGh
+  var WEB_APP_URL = "PUT_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE"; // .../exec
+</script>
+
+<header>
+  <h1>🥚 Egg E Egg Egg</h1>
+  <p>สั่งล่วงหน้า • มารับที่ร้าน • สะสมแต้มอัตโนมัติ</p>
+</header>
+
+<div id="screen">
+  <div class="center" id="loading">กำลังโหลดเมนู… ⏳</div>
+</div>
+
+<script>
+var USER = { userId: "", displayName: "" };
+var MENU = [];
+var CART = {};          // code -> qty
+
+function money(n){ n=Number(n)||0; return n.toLocaleString('en-US',{maximumFractionDigits:2}); }
+function el(id){ return document.getElementById(id); }
+
+// ---------- เริ่มต้น: LIFF + โหลดเมนู ----------
+async function boot(){
+  try{
+    if (typeof liff !== "undefined" && LIFF_ID && LIFF_ID.indexOf("PUT_")!==0){
+      await liff.init({ liffId: LIFF_ID });
+      if (liff.isLoggedIn()){
+        var p = await liff.getProfile();
+        USER.userId = p.userId; USER.displayName = p.displayName || "";
+      }
+    }
+  }catch(e){ /* เปิดนอก LINE ก็ยังสั่งได้ แค่ไม่มีข้อความยืนยันเด้งใน LINE */ }
+  await loadMenu();
+}
+
+async function loadMenu(){
+  try{
+    var res = await fetch(WEB_APP_URL + "?action=menu", { method:"GET" });
+    var data = await res.json();
+    MENU = (data && data.menu) || [];
+    renderMenu();
+  }catch(e){
+    el("screen").innerHTML = '<div class="center">โหลดเมนูไม่สำเร็จ 😢<br>ลองปิด-เปิดใหม่อีกครั้งครับ</div>';
+  }
+}
+
+// ---------- แสดงเมนู ----------
+function renderMenu(){
+  if(!MENU.length){ el("screen").innerHTML='<div class="center">ยังไม่มีเมนูเปิดขายครับ</div>'; return; }
+  var cats = {};
+  MENU.forEach(function(m){ (cats[m.cat||"เมนู"]=cats[m.cat||"เมนู"]||[]).push(m); });
+
+  var html = '<div class="wrap">';
+  Object.keys(cats).forEach(function(cat){
+    html += '<div class="cat">'+cat+'</div>';
+    cats[cat].forEach(function(m){
+      html += itemHtml(m);
+    });
+  });
+
+  // กล่องข้อมูลลูกค้า
+  html +=
+    '<div class="card"><h3>ข้อมูลผู้รับ / สะสมแต้ม</h3>'+
+    '<label>เบอร์โทร (ใส่เพื่อสะสมแต้ม) *</label>'+
+    '<input id="phone" type="tel" inputmode="numeric" placeholder="08x-xxx-xxxx" />'+
+    '<label>ชื่อผู้รับ</label>'+
+    '<input id="name" type="text" placeholder="ชื่อสำหรับเรียกรับของ" value="'+(USER.displayName||'')+'" />'+
+    '<label>หมายเหตุถึงร้าน</label>'+
+    '<textarea id="note" rows="2" placeholder="เช่น ไม่เผ็ด / รับ 12:00 น."></textarea>'+
+    '<label>ชำระเงิน (จ่ายตอนรับที่ร้าน)</label>'+
+    '<div class="pill-row" id="payRow">'+
+      '<div class="pill on" data-pay="เงินสด">เงินสด</div>'+
+      '<div class="pill" data-pay="โอนเงิน/พร้อมเพย์">โอน/พร้อมเพย์</div>'+
+    '</div>'+
+    '<div class="hint">🎁 กรอกเบอร์อย่างน้อย 1 ครั้ง ระบบจะผูกและสะสมแต้มให้อัตโนมัติเมื่อทางร้านยืนยันรับของ</div>'+
+    '<div class="err" id="err"></div>'+
+    '</div>';
+
+  html += '</div>'; // .wrap
+
+  // แถบสรุปด้านล่าง
+  html +=
+    '<div class="bar">'+
+      '<div class="sum"><span id="cartCount">0 รายการ</span><b id="cartTotal">0 ฿</b></div>'+
+      '<button class="go" id="go" disabled onclick="submitOrder()">เลือกสินค้าก่อนสั่ง</button>'+
+    '</div>';
+
+  el("screen").innerHTML = html;
+
+  // ผูกปุ่มเลือกวิธีจ่าย
+  var payRow = el("payRow");
+  payRow.addEventListener("click", function(ev){
+    var t = ev.target.closest(".pill"); if(!t) return;
+    [].forEach.call(payRow.children, function(c){ c.classList.remove("on"); });
+    t.classList.add("on");
+  });
+  updateBar();
+}
+
+function itemHtml(m){
+  var q = CART[m.code] || 0;
+  return ''+
+  '<div class="item" id="it-'+m.code+'">'+
+    '<div class="info"><div class="nm">'+m.name+'</div><div class="pr">'+money(m.price)+' บาท</div></div>'+
+    '<div class="stepper">'+
+      '<button onclick="chg(\''+m.code+'\',-1)" style="'+(q?'':'visibility:hidden')+'" id="minus-'+m.code+'">−</button>'+
+      '<span class="q" id="q-'+m.code+'">'+(q||'')+'</span>'+
+      '<button class="add" onclick="chg(\''+m.code+'\',1)">+</button>'+
+    '</div>'+
+  '</div>';
+}
+
+function chg(code, d){
+  var q = (CART[code]||0) + d;
+  if(q<=0){ delete CART[code]; q=0; } else { CART[code]=q; }
+  el("q-"+code).textContent = q || "";
+  el("minus-"+code).style.visibility = q ? "visible" : "hidden";
+  updateBar();
+}
+
+function cartItems(){
+  return Object.keys(CART).map(function(code){
+    var m = MENU.find(function(x){return x.code===code;}) || {};
+    return { code:code, qty:CART[code], price:m.price||0, name:m.name||code };
+  });
+}
+function cartTotal(){ return cartItems().reduce(function(s,i){return s+i.price*i.qty;},0); }
+function cartCount(){ return cartItems().reduce(function(s,i){return s+i.qty;},0); }
+
+function updateBar(){
+  var n = cartCount(), t = cartTotal();
+  el("cartCount").textContent = n ? (n+" ชิ้น") : "0 รายการ";
+  el("cartTotal").textContent = money(t)+" ฿";
+  var go = el("go");
+  go.disabled = n===0;
+  go.textContent = n===0 ? "เลือกสินค้าก่อนสั่ง" : ("สั่งเลย • "+money(t)+" ฿");
+}
+
+// ---------- ส่งออเดอร์ ----------
+var SENDING = false;
+async function submitOrder(){
+  if(SENDING) return;
+  var phone = (el("phone").value||"").replace(/[^0-9]/g,"");
+  var err = el("err");
+  if(!phone || phone.length < 9){ err.textContent="กรุณากรอกเบอร์โทรให้ถูกต้อง (เพื่อสะสมแต้มและติดต่อรับของ)"; err.style.display="block"; el("phone").focus(); return; }
+  err.style.display="none";
+
+  var payEl = document.querySelector("#payRow .pill.on");
+  var payload = {
+    action: "lineOrder",
+    userId: USER.userId,
+    displayName: USER.displayName,
+    phone: phone,
+    name: (el("name").value||"").trim(),
+    note: (el("note").value||"").trim(),
+    pay: payEl ? payEl.getAttribute("data-pay") : "เงินสด",
+    items: cartItems().map(function(i){ return { code:i.code, qty:i.qty }; })
+  };
+
+  SENDING = true;
+  el("go").disabled = true; el("go").textContent = "กำลังส่ง… ⏳";
+
+  try{
+    // ส่งแบบ text/plain + no-cors (เลี่ยง preflight/CORS ของ Apps Script)
+    // ผลยืนยันจะถูกส่งกลับเป็น "ข้อความใน LINE" โดยฝั่ง Apps Script
+    await fetch(WEB_APP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    showDone(payload);
+  }catch(e){
+    SENDING=false; el("go").disabled=false; el("go").textContent="ลองสั่งอีกครั้ง";
+    err.textContent="ส่งไม่สำเร็จ ลองใหม่อีกครั้งครับ"; err.style.display="block";
+  }
+}
+
+function showDone(payload){
+  var lines = cartItems();
+  var listHtml = lines.map(function(i){ return '• '+i.name+' × '+i.qty; }).join('<br>');
+  el("screen").innerHTML =
+    '<div class="done">'+
+      '<div class="big">🥚✅</div>'+
+      '<h2>ส่งออเดอร์เรียบร้อย!</h2>'+
+      '<p style="color:var(--muted)">ทางร้านได้รับออเดอร์ของคุณแล้ว<br>กำลังเตรียมให้นะครับ 🙏</p>'+
+      '<div class="card" style="text-align:left;max-width:320px;margin:16px auto">'+
+        '<div style="font-weight:700;margin-bottom:6px">รายการ</div>'+listHtml+
+        '<div style="border-top:1px solid var(--line);margin:10px 0"></div>'+
+        'รวม <b style="color:var(--brand-d)">'+money(cartTotal())+' บาท</b><br>'+
+        'ชำระ '+payload.pay+' (ตอนรับที่ร้าน)'+
+      '</div>'+
+      ( USER.userId ? '<p style="font-size:13px;color:var(--muted)">📩 ดูใบยืนยัน + เลขคิว ได้ในแชท LINE ครับ</p>' : '')+
+      ( (typeof liff!=="undefined"&&liff.isInClient&&liff.isInClient()) ? '<button class="go" style="max-width:320px;margin-top:8px" onclick="liff.closeWindow()">ปิดหน้านี้</button>' : '')+
+    '</div>';
+  window.scrollTo(0,0);
+}
+
+boot();
+</script>
+</body>
+</html>
